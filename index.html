@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Matrix - Brain & Reflex Memory Test</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 16px;
+    }
+    header { text-align: center; max-width: 440px; width: 100%; }
+    h1 { font-size: 1.6rem; letter-spacing: 0.5px; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      background: var(--card);
+      padding: 12px;
+      border-radius: 12px;
+      margin: 16px 0;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .stat-box span { display: block; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+    .stat-box strong { font-size: 1.25rem; color: var(--text); }
+    main { width: 100%; max-width: 400px; text-align: center; }
+    .status {
+      min-height: 28px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      aspect-ratio: 1 / 1;
+      background: var(--card);
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .tile {
+      background: #334155;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tile:active { transform: scale(0.95); }
+    .tile.active {
+      background: var(--accent);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.7);
+      transform: scale(1.03);
+    }
+    .tile.correct { background: var(--success); box-shadow: 0 0 16px rgba(34, 197, 94, 0.6); }
+    .tile.wrong { background: var(--danger); box-shadow: 0 0 16px rgba(239, 68, 68, 0.6); }
+    .btn {
+      margin-top: 18px;
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 14px 28px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      width: 100%;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    footer {
+      max-width: 440px;
+      width: 100%;
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; margin: 0 8px; cursor: pointer; }
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-content {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 14px;
+      max-width: 420px;
+      width: 100%;
+      text-align: left;
+      line-height: 1.5;
+      font-size: 0.88rem;
+    }
+    .modal-content h3 { color: var(--accent); margin-bottom: 8px; }
+    .close-btn {
+      margin-top: 14px;
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>NEON MATRIX</h1>
+    <p class="subtitle">Watch the sequence. Repeat the pattern. Test your memory.</p>
+    <div class="stats">
+      <div class="stat-box"><span>Level</span><strong id="level">1</strong></div>
+      <div class="stat-box"><span>Score</span><strong id="score">0</strong></div>
+      <div class="stat-box"><span>Best</span><strong id="best">0</strong></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="status" id="status">Press Start to begin</div>
+    <div class="grid" id="grid"></div>
+    <button class="btn" id="startBtn">Start Game</button>
+  </main>
+
+  <footer>
+    <p>Neon Matrix Web Game &copy; 2026</p>
+    <p style="margin-top:6px;">
+      <a onclick="openModal('about')">How to Play</a> |
+      <a onclick="openModal('privacy')">Privacy Policy</a>
+    </p>
+  </footer>
+
+  <div class="modal" id="infoModal" onclick="closeModal(event)">
+    <div class="modal-content" id="modalBody"></div>
+  </div>
+
+  <script>
+    const gridEl = document.getElementById('grid');
+    const statusEl = document.getElementById('status');
+    const levelEl = document.getElementById('level');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const startBtn = document.getElementById('startBtn');
+
+    let sequence = [];
+    let playerStep = 0;
+    let level = 1;
+    let score = 0;
+    let best = Number(localStorage.getItem('neon_best') || 0);
+    let canClick = false;
+    bestEl.textContent = best;
+
+    for (let i = 0; i < 9; i++) {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.dataset.index = i;
+      tile.addEventListener('click', () => handleTileClick(i, tile));
+      gridEl.appendChild(tile);
+    }
+
+    const tiles = document.querySelectorAll('.tile');
+
+    function startGame() {
+      sequence = [];
+      level = 1;
+      score = 0;
+      updateStats();
+      startBtn.disabled = true;
+      startBtn.textContent = 'Playing...';
+      nextRound();
+    }
+
+    function nextRound() {
+      canClick = false;
+      playerStep = 0;
+      statusEl.textContent = 'Watch carefully...';
+      sequence.push(Math.floor(Math.random() * 9));
+      playSequence();
+    }
+
+    function playSequence() {
+      let i = 0;
+      const speed = Math.max(260, 560 - level * 25);
+      const interval = setInterval(() => {
+        flashTile(sequence[i], 'active', speed * 0.65);
+        i++;
+        if (i >= sequence.length) {
+          clearInterval(interval);
+          setTimeout(() => {
+            canClick = true;
+            statusEl.textContent = 'Your turn!';
+          }, speed * 0.7);
+        }
+      }, speed);
+    }
+
+    function flashTile(index, className, duration) {
+      const tile = tiles[index];
+      tile.classList.add(className);
+      setTimeout(() => tile.classList.remove(className), duration);
+    }
+
+    function handleTileClick(index, tile) {
+      if (!canClick) return;
+      if (index === sequence[playerStep]) {
+        flashTile(index, 'correct', 220);
+        playerStep++;
+        if (playerStep === sequence.length) {
+          canClick = false;
+          score += level * 10;
+          level++;
+          updateStats();
+          statusEl.textContent = 'Great! Next level...';
+          setTimeout(nextRound, 850);
+        }
+      } else {
+        canClick = false;
+        flashTile(index, 'wrong', 500);
+        statusEl.textContent = `Game Over! Final Score: ${score}`;
+        startBtn.disabled = false;
+        startBtn.textContent = 'Play Again';
+      }
+    }
+
+    function updateStats() {
+      levelEl.textContent = level;
+      scoreEl.textContent = score;
+      if (score > best) {
+        best = score;
+        localStorage.setItem('neon_best', best);
+        bestEl.textContent = best;
+      }
+    }
+
+    function openModal(type) {
+      const modal = document.getElementById('infoModal');
+      const body = document.getElementById('modalBody');
+      if (type === 'about') {
+        body.innerHTML = `<h3>How to Play</h3><p>Watch the glowing tiles in order and tap them back in the exact same sequence. Each round adds one new step and increases the speed.</p><button class="close-btn" onclick="document.getElementById('infoModal').style.display='none'">Close</button>`;
+      } else {
+        body.innerHTML = `<h3>Privacy Policy</h3><p>This website uses browser local storage to save your high score and third-party advertising partners (such as Monetag) that may use cookies or anonymous identifiers to serve relevant ads.</p><button class="close-btn" onclick="document.getElementById('infoModal').style.display='none'">Close</button>`;
+      }
+      modal.style.display = 'flex';
+    }
+
+    function closeModal(e) {
+      if (e.target.id === 'infoModal') e.target.style.display = 'none';
+    }
+
+    startBtn.addEventListener('click', startGame);
+  </script>
+</body>
+  </html>
+  
